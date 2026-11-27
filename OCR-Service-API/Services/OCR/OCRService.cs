@@ -127,6 +127,6 @@ public class OcrService(HttpClient httpClient, IConfiguration config, Applicatio
             await context.SaveChangesAsync();
         }
 
-        return "Document number already exists";
+        return "Document processed successfully.";
     }
 }
