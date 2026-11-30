@@ -8,6 +8,9 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from paddleocr import PaddleOCR
 from PIL import Image
 
+import torch
+import clip
+
 ocr: PaddleOCR | None = None
 
 logging.basicConfig(
@@ -36,6 +39,36 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.post("/photo-definition")
+async def run_photo_definition(file: UploadFile = File(...)):
+    logging.info("=" * 80)
+    logging.info("CHECKING WHAT PHOTO IS")
+
+    data = await file.read()
+
+    if not data:
+        logging.error("ERROR: empty file")
+        raise HTTPException(400, "empty file")
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, preprocess = clip.load("ViT-B/32", device=device)
+
+    image = preprocess(Image.open(file.file)).unsqueeze(0).to(device)
+    text = clip.tokenize(["a photograph of a passport", "a photograph of a national identity card"]).to(device)
+
+    with torch.no_grad():
+        image_features = model.encode_image(image)
+        text_features = model.encode_text(text)
+        
+        logits_per_image, logits_per_text = model(image, text)
+        probs = logits_per_image.softmax(dim=-1).cpu().numpy()
+
+    best_index = probs[0].argmax()
+
+    print("Label:", [best_index])
+    print("Confidence:", probs[0][best_index])
 
 
 @app.post("/ocr")
