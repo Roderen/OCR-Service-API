@@ -46,6 +46,11 @@ async def run_photo_definition(file: UploadFile = File(...)):
     logging.info("=" * 80)
     logging.info("CHECKING WHAT PHOTO IS")
 
+    labels = [
+        "a photograph of a passport with a visible machine readable zone",
+        "a photograph of a identity card with a visible machine readable zone"
+    ]
+
     data = await file.read()
 
     if not data:
@@ -56,7 +61,7 @@ async def run_photo_definition(file: UploadFile = File(...)):
     model, preprocess = clip.load("ViT-B/32", device=device)
 
     image = preprocess(Image.open(file.file)).unsqueeze(0).to(device)
-    text = clip.tokenize(["a photograph of a passport", "a photograph of a national identity card"]).to(device)
+    text = clip.tokenize(labels).to(device)
 
     with torch.no_grad():
         image_features = model.encode_image(image)
@@ -67,7 +72,7 @@ async def run_photo_definition(file: UploadFile = File(...)):
 
     best_index = probs[0].argmax()
 
-    print("Label:", [best_index])
+    print("Label probs:", probs)
     print("Confidence:", probs[0][best_index])
 
 
