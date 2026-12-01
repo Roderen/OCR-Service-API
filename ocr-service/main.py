@@ -11,6 +11,9 @@ from PIL import Image
 import torch
 import clip
 
+from exif import Image as ExifImage
+from geopy.geocoders import Nominatim
+
 ocr: PaddleOCR | None = None
 
 logging.basicConfig(
@@ -43,8 +46,8 @@ async def health():
 
 @app.post("/photo-definition")
 async def run_photo_definition(file: UploadFile = File(...)):
-    logging.info("=" * 80)
-    logging.info("CHECKING WHAT PHOTO IS")
+    logging.info("=" * 50)
+    logging.info("CHECKING WHAT IS PHOTO")
 
     labels = [
         "a photograph of a passport with a visible machine readable zone",
@@ -53,12 +56,26 @@ async def run_photo_definition(file: UploadFile = File(...)):
 
     data = await file.read()
 
+    img = ExifImage(data)
+
+    if img.has_exif and hasattr(img, "gps_latitude"):
+        lat = img.gps_latitude
+        lon = img.gps_longitude
+
+        lat_dec = (lat[0] + lat[1]/60 + lat[2]/3600) * (-1 if img.gps_latitude_ref == "S" else 1)
+        lon_dec = (lon[0] + lon[1]/60 + lon[2]/3600) * (-1 if img.gps_longitude_ref == "W" else 1)
+
+        location = Nominatim(user_agent="app").reverse((lat_dec, lon_dec), language="en")
+        print(location.raw.get("address", {}))
+
     if not data:
         logging.error("ERROR: empty file")
         raise HTTPException(400, "empty file")
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
     model, preprocess = clip.load("ViT-B/32", device=device)
+    
+    logging.info("OPEN AND ENCODE IMAGE")
 
     image = preprocess(Image.open(file.file)).unsqueeze(0).to(device)
     text = clip.tokenize(labels).to(device)
@@ -74,6 +91,7 @@ async def run_photo_definition(file: UploadFile = File(...)):
 
     print("Label probs:", probs)
     print("Confidence:", probs[0][best_index])
+    logging.info("=" * 50)
 
 
 @app.post("/ocr")

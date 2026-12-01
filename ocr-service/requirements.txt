@@ -14,4 +14,6 @@ torchvision==0.22.1; sys_platform == "linux" and platform_machine == "aarch64"
 torchvision==0.22.1+cpu; sys_platform == "linux" and platform_machine == "x86_64"
 
 Pillow
+exif
+geopy
 git+https://github.com/openai/CLIP.git
