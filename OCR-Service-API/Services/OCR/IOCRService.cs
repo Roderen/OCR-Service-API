@@ -6,5 +6,5 @@ namespace Task_Manager_API.Services.OCR;
 
 public interface IOcrService
 {
-    Task<string> BackSideProcessing(IFormFile image);
+    Task<string> BackSideProcessing(IFormFile image, string countryCode);
 }

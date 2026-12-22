@@ -10,3 +10,7 @@ public record OcrItemDto(
     string Text,
     double Score
 );
+
+public record PhotoDefinitionResponseDto(
+    string? CountryCode
+);

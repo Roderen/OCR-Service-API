@@ -66,7 +66,6 @@ async def run_photo_definition(file: UploadFile = File(...)):
         lon_dec = (lon[0] + lon[1]/60 + lon[2]/3600) * (-1 if img.gps_longitude_ref == "W" else 1)
 
         location = Nominatim(user_agent="app").reverse((lat_dec, lon_dec), language="en")
-        print(location.raw.get("address", {}))
 
     if not data:
         logging.error("ERROR: empty file")
@@ -89,9 +88,16 @@ async def run_photo_definition(file: UploadFile = File(...)):
 
     best_index = probs[0].argmax()
 
+
     print("Label probs:", probs)
     print("Confidence:", probs[0][best_index])
     logging.info("=" * 50)
+
+    result = {
+        "countryCode": location.raw.get("address", {}).get("country_code")
+    }
+
+    return result;
 
 
 @app.post("/ocr")
