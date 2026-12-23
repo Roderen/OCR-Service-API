@@ -89,6 +89,10 @@ public class OcrService(HttpClient httpClient, IConfiguration config, Applicatio
         var existing = await context.Documents
             .FirstOrDefaultAsync(x => x.DocumentIdHash == lookupHash);
 
+        if (existing != null) {
+          throw new Exception("Document already exist");
+        }
+
         if (existing is null)
         {
             var encryptedDocumentNumber = Encryptor.Encrypt(documentNumber);
