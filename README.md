@@ -45,10 +45,10 @@ Run the commands from the repository root unless a step changes directories.
 
 ### Configure the environment
 
-Create a root `.env` from the example if you do not already have one.
+Create `OCR-Service-API/.env` from the example if you do not already have one. The C# API loads it from the project directory, and the Compose commands below pass the same file explicitly.
 
 ```sh
-test -f .env || cp OCR-Service-API/.env.example .env
+test -f OCR-Service-API/.env || cp OCR-Service-API/.env.example OCR-Service-API/.env
 openssl rand -base64 32
 ```
 
@@ -59,18 +59,12 @@ Set `ENCRYPTION_KEY` to the generated value. Configure `POSTGRES_DB`, `POSTGRES_
 Start PostgreSQL and the Python OCR service in Docker.
 
 ```sh
-docker compose up -d postgres ocr-service
+docker compose --env-file OCR-Service-API/.env up -d postgres ocr-service
 ```
 
 For a new database, [apply the migrations](#apply-the-database-migrations) once PostgreSQL is ready.
 
-Create a project-level `.env` if you do not already have one.
-
-```sh
-cp OCR-Service-API/.env.example OCR-Service-API/.env
-```
-
-Set `ConnectionStrings__DefaultConnection` to use `Host=localhost` and the same database name and credentials as the root `.env`. Set `OcrService__Url=http://localhost:8000` and use the same `ENCRYPTION_KEY` for the same database. Set the AWS variables if you plan to call the face comparison endpoint.
+In `OCR-Service-API/.env`, set `ConnectionStrings__DefaultConnection` to use `Host=localhost` and the database name and credentials configured above. Set `OcrService__Url=http://localhost:8000`.
 
 Start the C# API.
 
@@ -84,7 +78,7 @@ dotnet run --launch-profile http
 Stop the local C# API if it is using port `5107`. From the repository root, start PostgreSQL, Python OCR service and C# API.
 
 ```sh
-docker compose up -d --build
+docker compose --env-file OCR-Service-API/.env up -d --build
 ```
 
 For a new database, [apply the migrations](#apply-the-database-migrations) once PostgreSQL is ready and before testing MRZ processing.
@@ -184,5 +178,5 @@ If Rekognition returns an empty match list, the API returns `{"similarity":0,"ma
 | Face comparison returns `500` | Check the AWS region, credentials, `rekognition:CompareFaces` permission, and the presence of a visible face in each image. |
 
 ```sh
-docker compose logs --tail=100 ocr-service-api ocr-service postgres
+docker compose --env-file OCR-Service-API/.env logs --tail=100 ocr-service-api ocr-service postgres
 ```
