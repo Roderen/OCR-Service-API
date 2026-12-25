@@ -66,7 +66,7 @@ Set `ENCRYPTION_KEY` to the generated value. Configure `POSTGRES_DB`, `POSTGRES_
 Start PostgreSQL and the Python OCR service in Docker.
 
 ```sh
-docker compose --env-file OCR-Service-API/.env up -d postgres ocr-service
+docker compose up --build postgres ocr-service
 ```
 
 For a new database, [apply the migrations](#apply-the-database-migrations) once PostgreSQL is ready.
@@ -85,7 +85,7 @@ dotnet run --launch-profile http
 Stop the local C# API if it is using port `5107`. From the repository root, start PostgreSQL, Python OCR service and C# API.
 
 ```sh
-docker compose --env-file OCR-Service-API/.env up -d --build
+docker compose up --build
 ```
 
 For a new database, [apply the migrations](#apply-the-database-migrations) once PostgreSQL is ready and before testing MRZ processing.
