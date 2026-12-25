@@ -39,7 +39,14 @@ For MRZ processing, the API first checks the country associated with the photo's
 
 - Docker with the Compose plugin.
 - .NET 10 SDK for running the API locally and applying EF Core migrations from the host.
-- A valid Six Labors license for building the API. Place `sixlabors.lic` next to `OCR-Service-API/OCR-Service-API.csproj`. [ImageSharp licensing documentation](https://docs.sixlabors.com/articles/imagesharp/)
+
+### Get the ImageSharp license
+
+The API references ImageSharp 4.1.0, which requires a Six Labors license at build time. [ImageSharp licensing documentation](https://docs.sixlabors.com/articles/imagesharp/#license)
+
+1. To request a Community license for this public repository, choose the source-available project option and enter `OCR-Service-API` in **Assembly names**. [Six Labors Community license form](https://licensing.sixlabors.com/)
+2. Enter the public repository URL in **Organization or Project Website** and submit the form. [Project repository](https://github.com/Roderen/OCR-Service-API)
+3. Save the license issued by Six Labors as `OCR-Service-API/sixlabors.lic`, next to `OCR-Service-API/OCR-Service-API.csproj`.
 
 Run the commands from the repository root unless a step changes directories.
 
