@@ -11,7 +11,7 @@ namespace Task_Manager_API.Services.OCR;
 
 public class OcrService(HttpClient httpClient, IConfiguration config, ApplicationDbContext context): IOcrService
 {
-    public async Task<string> BackSideProcessing(IFormFile file)
+    public async Task<string> BackSideProcessing(IFormFile file, string countryCode)
     {
         using var form = new MultipartFormDataContent();
         
@@ -26,6 +26,21 @@ public class OcrService(HttpClient httpClient, IConfiguration config, Applicatio
         var token = config["OcrService:InternalToken"];
         if (!string.IsNullOrEmpty(token))
             form.Headers.Add("X-Internal-Token", token);
+
+        
+        var responsePhotoDefinition = await httpClient.PostAsync("/photo-definition", form);
+
+        if (!responsePhotoDefinition.IsSuccessStatusCode)
+          throw new Exception($"Failed: {responsePhotoDefinition.StatusCode}");
+
+        var responsePhotoDefinitionResult = await responsePhotoDefinition.Content.ReadFromJsonAsync<PhotoDefinitionResponseDto>();
+
+        if (countryCode != responsePhotoDefinitionResult?.CountryCode)
+          throw new Exception("You have been assigned for a manual review");
+
+        
+
+
         
         // Forward the image to the python FastAPI OCR microservice
         var response = await httpClient.PostAsync("/ocr", form);

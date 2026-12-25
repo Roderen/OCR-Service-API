@@ -8,6 +8,12 @@ from fastapi import FastAPI, UploadFile, File, HTTPException
 from paddleocr import PaddleOCR
 from PIL import Image
 
+import torch
+import clip
+
+from exif import Image as ExifImage
+from geopy.geocoders import Nominatim
+
 ocr: PaddleOCR | None = None
 
 logging.basicConfig(
@@ -36,6 +42,62 @@ app = FastAPI(lifespan=lifespan)
 @app.get("/health")
 async def health():
     return {"status": "ok"}
+
+
+@app.post("/photo-definition")
+async def run_photo_definition(file: UploadFile = File(...)):
+    logging.info("=" * 50)
+    logging.info("CHECKING WHAT IS PHOTO")
+
+    labels = [
+        "a photograph of a passport with a visible machine readable zone",
+        "a photograph of a identity card with a visible machine readable zone"
+    ]
+
+    data = await file.read()
+
+    img = ExifImage(data)
+
+    if img.has_exif and hasattr(img, "gps_latitude"):
+        lat = img.gps_latitude
+        lon = img.gps_longitude
+
+        lat_dec = (lat[0] + lat[1]/60 + lat[2]/3600) * (-1 if img.gps_latitude_ref == "S" else 1)
+        lon_dec = (lon[0] + lon[1]/60 + lon[2]/3600) * (-1 if img.gps_longitude_ref == "W" else 1)
+
+        location = Nominatim(user_agent="app").reverse((lat_dec, lon_dec), language="en")
+
+    if not data:
+        logging.error("ERROR: empty file")
+        raise HTTPException(400, "empty file")
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    model, preprocess = clip.load("ViT-B/32", device=device)
+    
+    logging.info("OPEN AND ENCODE IMAGE")
+
+    image = preprocess(Image.open(file.file)).unsqueeze(0).to(device)
+    text = clip.tokenize(labels).to(device)
+
+    with torch.no_grad():
+        image_features = model.encode_image(image)
+        text_features = model.encode_text(text)
+        
+        logits_per_image, logits_per_text = model(image, text)
+        probs = logits_per_image.softmax(dim=-1).cpu().numpy()
+
+    best_index = probs[0].argmax()
+
+
+    print("Label probs:", probs)
+    print("Confidence:", probs[0][best_index])
+    logging.info("=" * 50)
+
+    result = {
+        "countryCode": location.raw.get("address", {}).get("country_code")
+    }
+
+    return result;
 
 
 @app.post("/ocr")

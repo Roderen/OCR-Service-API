@@ -9,12 +9,13 @@ public class OCRController(IOcrService ocrService) : ControllerBase
 {
     [HttpPost("mrz-code")]
     public async Task<IActionResult> Post(
-        IFormFile back
+        IFormFile back,
+        string countryCode
         )
     {
         try
         {
-            var result = await ocrService.BackSideProcessing(back);
+            var result = await ocrService.BackSideProcessing(back, countryCode);
             return Ok(result);
         }
         catch (Exception ex)

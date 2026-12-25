@@ -11,7 +11,7 @@
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}" ]
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_DB} -d ${POSTGRES_USER}" ]
       interval: 10s
       timeout: 5s
       retries: 3
@@ -50,7 +50,7 @@
       - ocr-service
     environment:
       ASPNETCORE_ENVIRONMENT: Development
-      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=taskmanager;Username=${DB_USERNAME};Password=${DB_PASSWORD}"
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=taskmanager;Username=${POSTGRES_DB};Password=${POSTGRES_PASSWORD}"
       OcrService__Url: http://ocr-service:8000
       OCR_INTERNAL_TOKEN: ${OCR_INTERNAL_TOKEN}
 
